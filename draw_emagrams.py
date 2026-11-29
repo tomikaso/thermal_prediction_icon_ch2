@@ -8,12 +8,13 @@ start_time = dt.datetime.now()
 # init = "20261114"
 init = start_time.strftime("%Y%m%d")
 lt_time = 9
-day = lt_time // 24
+day = 0
 
-sytem_path = '/home/meteoman/icon_ch2/'
-# sytem_path = ''
-path = sytem_path + "data/"
-with open(f"{sytem_path}load_status.json", "r") as file:
+system_path = '/home/meteoman/icon_ch2/'
+# system_path = ''
+path = system_path + "data/"
+file_location = system_path + "emagrams/"
+with open(f"{system_path}load_status.json", "r") as file:
     load_status = json.load(file)
 print(f"Last Leadtime: {load_status["leadtime"]}, model run: z{load_status["model_run"]}")
 model_run = f'ICON-CH2, run: {init} z{load_status["model_run"]}'
@@ -26,7 +27,6 @@ wind_direction = np.load(f'{path}wind_direction_icon_ch2_{init}.npy')
 
 loc = 0
 level = 80
-file_location = "emagrams/"
 def thermal_visualisation(temp):
     data = [(-100, 'Inversion', 'thistle'), (-0.1, 'isotherm', 'PowderBlue'), (0.1, 'sehr stabil', 'paleturquoise'),
             (0.3, 'stabil', 'lightcyan'), (0.5, 'eher stabil', 'azure'), (0.6, 'etwas labil', 'palegreen'),
@@ -76,7 +76,7 @@ while lt_time < 120:
     while loc < locations.max_locations and altitude[loc, 38, lt_time] > 0:
         level = 80
         print(f"Location {loc}: {locations.name_start[loc]}")
-        SVG = f'<svg width="{width}" height="{height}" style="background-color:ivory" xmlns="http://www.w3.org/2000/svg">'
+        SVG = f'<svg width="{width}" height="{height}" style="background-color:arcticblue" xmlns="http://www.w3.org/2000/svg">'
         # initialize the bottem values
         t0 = temperature[loc, level, lt_time]
         h0 = altitude[loc, level, lt_time]
@@ -85,7 +85,7 @@ while lt_time < 120:
         h00 = altitude[loc, 80, lt_time]
         hd = hmax - h00
 
-        SVG = f'<svg width="{width}" height="{height}" style="background-color:ivory" xmlns="http://www.w3.org/2000/svg">'
+        SVG = f'<svg width="{width}" height="{height}" style="background-color:arcticblue" xmlns="http://www.w3.org/2000/svg">'
         SVG += f'<text x="{16}" y="{20}" fill="grey" font-family="sans-serif" font-size="14">{locations.name_start[loc]}, day {lt_time // 24} at {lt_time % 24}:00hr, {model_run}</text>'
         # initialize the bottem values
         t0 = temperature[loc, level, lt_time]
@@ -187,4 +187,4 @@ while lt_time < 120:
     loc = 0
     if lt_time % 24 > 20:
         lt_time += 12 # jump to the next day 9 o'clock
-    day = lt_time // 24
+        day += 1

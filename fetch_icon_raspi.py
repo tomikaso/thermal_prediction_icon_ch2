@@ -52,6 +52,9 @@ z_time = "latest"
 if (leadtime_original + loaded_data["model_run"] + utc_offset) % 24 >= 20: # jump to the next day
     leadtime_original = leadtime_original + 12 # jumps from 20:00 to 09:00 next day
 
+if (leadtime_original + loaded_data["model_run"] + utc_offset) > 116 and start_hour == 12 and loaded_data["model_run"] < 12: # jump to the z12-load
+    leadtime_original = 12 + 9 + utc_offset # jumps from 20:00 to 09:00 next day
+
 # is there already data for this date?
 datei_pfad = Path(f"{path}temperature_icon_ch2_{start_date}.npy")
 if datei_pfad.is_file():
@@ -116,7 +119,7 @@ forecast_r = ekd.from_source(
         )       
 dataset_r0 = forecast_r.to_xarray(time_dims=["forecast_reference_time", "step"], squeeze=False)
 
-while leadtime < leadtime_original + 12:  # the new Raspberry can!
+while leadtime < leadtime_original + 12 and leadtime + load_hour + utc_offset < 118:  # the new Raspberry can!
 # required data is Temperature
     forecast_t = ekd.from_source(
         "meteoswiss-opendata",
