@@ -368,7 +368,7 @@ load_status = {
     "status": "ok",
     "leadtime": leadtime,
     "model_run": load_hour,
-    "last_change": now.isoformat()
+    "last_change": start_time.isoformat()
 }
 # write the dictionary to a file
 with open(f"{sytem_path}load_status.json", "w") as file:

@@ -1,0 +1,545 @@
+<style>
+.overview {
+  position: relative;
+  width: 100%;
+  margin: 0%;
+  border-radius: 5px;
+}
+
+    .button1 {
+        width: 18%;
+        background-color: transparent;
+        border-radius: 5px;
+        color: #444;
+        cursor: pointer;
+        transition-duration: 0.4s;
+    }
+        .button1:hover {
+            box-shadow: 0 6px 8px 0 rgba(0,0,0,0.24), 0 10px 25px 0 rgba(0,0,0,0.19);
+        }
+    .active_button {
+       width: 18%;
+        background-color: transparent;
+        border-radius: 5px;
+        cursor: pointer;
+        border-color: #b00;
+    }
+    .hour_active {border-color: #b00; color: #b00; background-color: deepskyblue;}
+    .thermal_model {line-height: 1.2;}
+    .switch {
+  position: relative;  display: inline-block;  width: 30px;  height: 17px;
+}
+.switch input {
+  opacity: 0;  width: 0;  height: 0;
+}
+.slider {
+  position: absolute;  cursor: pointer;  top: 0;  left: 0;  right: 0;  bottom: 0;  border-radius: 17px;
+  background-color: #ccc;
+  -webkit-transition: .4s;
+  transition: .4s;
+}
+.slider:before {
+  position: absolute;  content: "";  height: 13px;  width: 13px;  left: 2px;  bottom: 2px;  border-radius: 50%;
+  background-color: white;
+  -webkit-transition: .4s;
+  transition: .4s;
+}
+input:checked + .slider {
+  background-color: red;
+}
+input:focus + .slider {
+  box-shadow: 0 0 1px red;
+}
+input:checked + .slider:before {
+  -webkit-transform: translateX(13px);
+  -ms-transform: translateX(13px);
+  transform: translateX(13px);
+}
+.wind_font {
+  font-size: 12px;
+  color: darkslategray;
+  padding: 0px 0px 0px 0px;
+}
+</style>
+<h1>Thermikprognose Alp Scheidegg</h1>
+<script>
+    const h = new Date();
+    let day = 0;
+    var thermal_wind_sw = "thermal";
+    let maxloc = 14;
+    let loca = 0;
+    var forecast = {};
+    let dlink = "href='https://dczo.ch/startseite-des-dczo/thermikprognose' "
+    const weekday = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag", "Montag","Dienstag","Mittwoch","Donnerstag"];
+    const grids = ["Scheidegg", "Locarno", "Hüsliberg", "Pany", "Solothurn", "Scuol", "Fiesch", "Niesen", "Braunwald-Gumen", "Cari", "Ebenalp", "Galgenen", "Zugerberg", "Engelberg"];
+    const wind_color = ["limegreen", "springgreen", "lawngreen", "greenyellow", "yellow", "gold", "orange", "orangered", "tomato", "lightcoral", "indianred", "orchid", "darkorchid"];
+    const soar1 = `<svg height="16" width="16" xmlns="http://www.w3.org/2000/svg" ><circle r="8" cx="8" cy="8" fill="grey" /><text x="2" y="12" fill="white" font-size="11">GH</text></svg>`;
+    const soar2 = `<svg height="16" width="16" xmlns="http://www.w3.org/2000/svg" ><circle r="8" cx="8" cy="8" fill="green" /><text x="5" y="12" fill="white" font-size="12">S</text></svg>`;
+    const soar3 = `<svg height="16" width="16" xmlns="http://www.w3.org/2000/svg" ><circle r="8" cx="8" cy="8" fill="orange" /><text x="5" y="12" fill="white" font-size="12">S</text></svg>`;
+   
+
+    function datehour() {return h.getHours() + 100 * h.getDate() + 10000 * h.getMonth();}
+
+    
+function col(lift){
+          		var l = parseFloat(lift);
+                if (l > 5 ){l = 5;}
+          		l = l * 30;
+                let r = 255 - l;
+                let fac = (15625 - (l - 125)**2) / 260;
+                return `rgba(${r}, ${r + fac}, ${r - fac}, 1)`
+                }
+function new_day(){day ++; if(day > 4){day=0;} clear_table(); change_color(day);}
+function clear_table(){ for (let t = 9; t<=20; t++){ for (let h = 800; h<=3000; h=h+200){
+      document.getElementById(h + "-" + t).innerHTML = ""; document.getElementById(h + "-" + t).style.backgroundColor = "white"}}}
+
+ function arrow_svg(angle){
+      var pi180 = Math.PI / 180;
+      let r = 5;
+      let padd = 1;
+      let ax = r + padd - Math.sin(angle * pi180) * r;
+      let ay = r + padd + Math.cos(angle * pi180) * r;
+      let a2x = r + padd - Math.sin((angle + 180) * pi180) * r * 0.2;
+      let a2y = r + padd + Math.cos((angle + 180) * pi180) * r * 0.2;
+      let bx = r + padd - Math.sin((angle + 130) * pi180) * r * 0.8;
+      let by = r + padd + Math.cos((angle + 130) * pi180) * r * 0.8;
+      let cx = r + padd - Math.sin((angle - 130) * pi180) * r * 0.8;
+      let cy = r + padd + Math.cos((angle - 130) * pi180) * r * 0.8;
+      return `<svg height="10" width="10" xmlns=http://www.w3.org/2000/svg><polygon points="${cx},${cy} ${ax},${ay} ${bx},${by} ${a2x},${a2y}" fill = "darkslategray"></svg>`} 
+
+function load_data()
+    {clear_table();
+    document.getElementById("b2").innerHTML = weekday[h.getDay() + day] + " >";
+    if (mode == "thermal")
+        {load_thermal_model();}
+        else {display_wind();}
+    }
+async function load_potential(){
+        let x = await fetch('/images/thomaskamps/icon_ch2/thermal_forecast.json?' + datehour());
+        forecast = await x.json();
+        setday();
+        setTimeout(function (){display_data(0)}, 1000);
+    }
+function setday(){day = 0; startgrid = "Scheidegg";
+    document.getElementById("my-div0").innerHTML = day_button(0, forecast[0][0][24].comment);
+    document.getElementById("my-div1").innerHTML = day_button(1, forecast[1][0][24].comment);
+    document.getElementById("my-div2").innerHTML = day_button(2, forecast[2][0][24].comment);
+    document.getElementById("my-div3").innerHTML = day_button(3, forecast[3][0][24].comment);
+    document.getElementById("my-div4").innerHTML = day_button(4, forecast[4][0][24].comment);
+                 }
+
+    function display_data(i) {
+    day = i;
+    for (let l = 0; l < maxloc; l++) {
+        document.getElementById("thermal" + l).style.backgroundColor = col(forecast[day][l][24]?.potential ??0 /25);
+        document.getElementById("thermal" + l).innerHTML = "<a class='km'>" + forecast[day][l][24].potential + "</a>";
+    }
+    load_table(loca, day);
+    for (let j = 0; j <= 4; j++) {
+        document.getElementById("my-div" + j).className = "button1";
+    }
+    document.getElementById("my-div" + day).className = "active_button";
+    }
+function change_color(i) {
+   for (let l = 0; l < maxloc; l++) {
+     document.getElementById("thermal" + l).style.backgroundColor = col((forecast[day][l][24]?.potential ??0 )/25);
+     document.getElementById("thermal" + l).innerHTML = "<a class='km' " + dlink + ">" + forecast[day][l][24].potential + "</a>";
+   } document.getElementById("weekday0").innerHTML = "<a class='km'>" + weekday[h.getDay() + day] + " ></a>";
+}
+function day_button(day,comment){ 
+    soar_p = "";
+    if (forecast[day][0][24]?.soar_pot == 1){soar_p = `<circle r="8" cx="88" cy="12" fill="grey" /><text x="81" y="16" fill="white" font-size="10">GH</text>`;}
+    if (forecast[day][0][24]?.soar_pot == 2){soar_p = `<circle r="8" cx="88" cy="12" fill="green" /><text x="85" y="16" fill="white" font-size="12">S</text>`;}
+    if (forecast[day][0][24]?.soar_pot == 3){soar_p = `<circle r="8" cx="88" cy="12" fill="orange" /><text x="85" y="16" fill="white" font-size="12">S</text>`;}
+    day_str = weekday[h.getDay() + day]; 
+    pfd = forecast[day][0][24]?.potential ??0;
+    col_str = col((forecast[day][0][24]?.potential ??0 )/25);
+    d_button = `<svg xmlns="http://www.w3.org/2000/svg" width="110" height="80" viewBox="0 0 110 80">
+    <rect width="110" height="80" x="0" y="0" style="fill:${col_str}"/>
+    <text x="10" y="16" fill="midnightblue" font-size="8">${day_str}</text>
+    <text x="20" y="46" fill="midnightblue" font-size="26">${pfd}</text>
+    <text x="10" y="70" fill="midnightblue" font-size="8">${comment}</text>
+    ${soar_p}
+    </svg>`;
+    return d_button;};
+
+function load_table(l, d){ // loops from 9 o'clock until 20.
+  day = d
+  clear_table(); change_color(day);
+  for (let j = 0; j <= 4; j++) {document.getElementById("my-div" + j).className = "button1";}
+  document.getElementById("my-div" + d).className  = "active_button";
+  hour_comm = "";
+  for (let t = 9; t <= 20; t++) { wind_angle = forecast[day][l][t].wind_deg; wind_speed = forecast[day][l][t].wind;
+document.getElementById("wind" + t).innerHTML = arrow_svg(wind_angle)
+    + "<span class='wind_font'>" + wind_speed + "</span>";
+if ((wind_angle >= 140 && wind_angle <= 320) || wind_speed >= 20){
+			    document.getElementById("wind" + t).style.backgroundColor = wind_color[Math.min(Math.floor(wind_speed/5), 12)];
+			    } else {
+			    document.getElementById("wind" + t).style.backgroundColor = "khaki";
+}
+  cloud = "<img src='/images/thomaskamps/svg/" + forecast[day][l][t].model_data[4200]?.cl + ".svg'>";
+  document.getElementById("sun" + t).innerHTML = cloud;
+  document.getElementById("lift" + t).innerHTML = "0";
+  document.getElementById("lift" + t).style.backgroundColor = "";
+  if (Number.isInteger(forecast[day][l][t].lift) || forecast[day][l][t].lift > 0){
+  document.getElementById("lift" + t).innerHTML = forecast[day][l][t].lift;
+  document.getElementById("lift" + t).style.backgroundColor = liftcol(forecast[day][l][t].lift ?? 0);
+  } else if (forecast[day][l][t].lift == "Wind") 
+    {document.getElementById("lift" + t).innerHTML = "<img src='/images/thomaskamps/svg/wind.svg'>"; }
+    else if (forecast[day][l][t].base.slice(-3) == "hPa") 
+    {document.getElementById("lift" + t).innerHTML = "<img src='/images/thomaskamps/svg/foehn.svg'>"; }
+    else if (forecast[day][l][t].soar == 1) 
+    {document.getElementById("lift" + t).innerHTML = soar1; }   
+    else if (forecast[day][l][t].soar == 2) 
+    {document.getElementById("lift" + t).innerHTML = soar2; } 
+    else if (forecast[day][l][t].soar == 3) 
+    {document.getElementById("lift" + t).innerHTML = soar3; } 
+  }
+  th_comment = "Potentielle Distanz: " + forecast[day][l][24]?.potential ??0;
+  th_comment += "km, " + forecast[day][l][24].comment + " " +  forecast[day][l][24].comment2;
+  document.getElementById("thermal_comment").innerHTML = th_comment;
+  document.getElementById("thermal_comment").style.backgroundColor = col(forecast[day][l][24]?.potential ??0 );
+  local_time = 14; show_ema(14);
+  if (thermal_wind_sw === "thermal"){display_thermal();} else {display_wind();}
+}
+
+function show_ema(lt){ if(lt == 1 ) {local_time ++; lt=local_time;} if (local_time == 21) {local_time = 9; lt = 9;}
+    local_time = lt;
+    var fd = loca.toString().padStart(2, '0'); var ft = lt.toString().padStart(2, '0'); dh = datehour();
+  document.getElementById("ema-svg").src = `/images/thomaskamps/icon_ch2/emagram_loc${fd}_d${day}lt${ft}.svg?${dh}`;    
+  hour_comment = " Basis / Top: " + forecast[day][loca][lt].base + ", Nullgradgrenze auf: " + forecast[day][loca][lt].freezing + "m.";                   
+  document.getElementById("extra1").innerHTML = createMiniWatchSVG(lt, 20) + " PFD: " + forecast[day][loca][lt].potential + hour_comment;
+  document.getElementById("hour0").innerHTML = createMiniWatchSVG(lt, 20);
+  document.getElementById("wind0").innerHTML = arrow_svg(forecast[day][loca][lt].wind_deg);
+for (let t = 9; t < 21; t++) {document.getElementById("hour" + t).className = "";}
+    document.getElementById("hour" + lt).className   += " hour_active"; 
+    document.getElementById("loc_label").innerHTML = grids[loca] + ", " + forecast[day][loca][24].modelrun;
+}
+function createMiniWatchSVG(hour, size = 24) {
+  const normalizedHour = ((hour % 12) + 12) % 12;
+  const hourAngle = normalizedHour * 30;
+  return `
+    <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://w3.org" aria-label="Watch showing ${hour}:00">
+      <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" />
+      <line x1="12" y1="12" x2="12" y2="5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+      <line x1="12" y1="12" x2="12" y2="7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" transform="rotate(${hourAngle} 12 12)" />
+      <circle cx="12" cy="12" r="1.25" fill="currentColor" />
+    </svg>
+  `.trim();
+}
+function display_thermal(){l= loca; 
+    for (let t = 9; t <= 20; t++){
+      for (let h = 800; h<=3000; h=h+200)
+							{ 
+            if(forecast[day][l][t].model_data[h]?.cl ?? "" != ""){
+              cloud = "<img src='/images/thomaskamps/svg/" + forecast[day][l][t].model_data[h]?.cl + ".svg'>";
+              document.getElementById(h + "-" + t).innerHTML = cloud;
+            }else{
+              if(forecast[day][l][t].model_data[h]?.th ?? 0 > 0){
+						document.getElementById(h + "-" + t).innerHTML = forecast[day][l][t].model_data[h]?.th ?? "";
+						document.getElementById(h + "-" + t).style.backgroundColor = liftcol(forecast[day][l][t].model_data[h]?.th ?? 0);
+                }
+							}
+            }
+          }
+			}
+function display_wind(){
+  let l = loca;
+  for (let t = 9; t <= 20; t++) {
+    for (let h = 800; h<=3000; h=h+200)
+							{
+						document.getElementById(h + "-" + t).innerHTML = arrow_svg(forecast[day][l][t].model_data[h]?.wd ?? 0) + "<span class='wind_font'>" + (forecast[day][l][t].model_data[h]?.wi ?? 0)+ "</span>";
+						document.getElementById(h + "-" + t).style.backgroundColor = wind_color[Math.min(Math.floor((forecast[day][l][t].model_data[h]?.wi ?? 0)/5), 12)];
+							}
+          }
+        }
+function switch_wind() {
+    console.log(thermal_wind_sw)
+    thermal_wind_switch = document.getElementById("wind_therm_chk").checked;
+    if (thermal_wind_switch) {
+        thermal_wind_sw = "thermal";
+    } else {
+        thermal_wind_sw = "wind";
+    }
+    setTimeout(function (){load_table(loca, day)}, 200);
+  }
+setTimeout(function (){load_potential()}, 200);
+</script>
+<div class="overview" id="ov">
+    <button class="button1" id="my-div0" onclick="load_table(0, 0)">day-0</button>
+    <button class="button1" id="my-div1" onclick="load_table(0, 1)">day-1</button>
+    <button class="button1" id="my-div2" onclick="load_table(0, 2)">day-2</button>
+    <button class="button1" id="my-div3" onclick="load_table(0, 3)">day-3</button>
+    <button class="button1" id="my-div4" onclick="load_table(0, 4)">day-4</button>
+</div>
+<h3>Thermik und Temp</h3>
+<div>
+  <span id="loc_label">Location</span>
+  <table>
+  <tr>
+   <th id="hour0"></th>
+   <th id="hour9"  onmouseover="show_ema(9)"> 09h</th>
+   <th id="hour10" onmouseover="show_ema(10)"> 10h </th>
+   <th id="hour11" onmouseover="show_ema(11)"> 11h </th>
+   <th id="hour12" onmouseover="show_ema(12)"> 12h </th>
+   <th id="hour13" onmouseover="show_ema(13)"> 13h </th>
+   <th id="hour14" onmouseover="show_ema(14)"> 14h </th>
+   <th id="hour15" onmouseover="show_ema(15)"> 15h </th>
+   <th id="hour16" onmouseover="show_ema(16)"> 16h </th>
+   <th id="hour17" onmouseover="show_ema(17)"> 17h </th>
+   <th id="hour18" onmouseover="show_ema(18)"> 18h </th>
+   <th id="hour19" onmouseover="show_ema(19)"> 19h </th>
+   <th id="hour20" onmouseover="show_ema(20)"> 20h </th>
+ </tr>
+ <tr class="windrow">
+   <td id="wind0">W</td>
+   <td id="wind9"> </td>
+   <td id="wind10"> </td>
+   <td id="wind11"> </td>
+   <td id="wind12"> </td>
+   <td id="wind13"> </td>
+   <td id="wind14"> </td>
+   <td id="wind15"> </td>
+   <td id="wind16"> </td>
+   <td id="wind17"> </td>
+   <td id="wind18"> </td>
+   <td id="wind19"> </td>
+   <td id="wind20"> </td>
+ </tr>
+<tr>
+    <td>☼</td>
+   <td id="sun9"> </td>
+   <td id="sun10"> </td>
+   <td id="sun11"> </td>
+   <td id="sun12"> </td>
+   <td id="sun13"> </td>
+   <td id="sun14"> </td>
+   <td id="sun15"> </td>
+   <td id="sun16"> </td>
+   <td id="sun17"> </td>
+   <td id="sun18"> </td>
+   <td id="sun19"> </td>
+   <td id="sun20"> </td>
+ </tr>
+<tr>
+    <td>⬆</td>
+   <td id="lift9"> </td>
+   <td id="lift10"> </td>
+   <td id="lift11"> </td>
+   <td id="lift12"> </td>
+   <td id="lift13"> </td>
+   <td id="lift14"> </td>
+   <td id="lift15"> </td>
+   <td id="lift16"> </td>
+   <td id="lift17"> </td>
+   <td id="lift18"> </td>
+   <td id="lift19"> </td>
+   <td id="lift20"> </td>
+ </tr>
+ <tr><td colspan="13" id = "extra1"></td></tr>
+ <tr><td colspan="13" id="thermal_comment">:-)</td></tr>  
+ <tr>
+        <td colspan="13" onclick="show_ema(1)">
+              <img class="emagram_svg" id="ema-svg" src="/images/thomaskamps/icon_ch2/emagram_loc00_d0lt14.svg" >
+        </td>
+ </tr></table> 
+</div>
+<h3><span id="b3">Thermik-Modell</span>: <a id="b2" onclick="new_day()"></a></h3>
+<span>Wind  </span><label class="switch" id="wind_therm_select" onclick="switch_wind()" ><input type="checkbox" id="wind_therm_chk" checked><span class="slider"></span></label><span>  Thermik</span>
+<table class = "thermal_model">
+    <tr>
+        <th id="3000">Cloud</th>
+        <td id="3000-9"></td>
+        <td id="3000-10"></td>
+        <td id="3000-11"></td>
+        <td id="3000-12"></td>
+        <td id="3000-13"></td>
+        <td id="3000-14"></td>
+        <td id="3000-15"></td>
+        <td id="3000-16"></td>
+        <td id="3000-17"></td>
+        <td id="3000-18"></td>
+        <td id="3000-19"></td>
+        <td id="3000-20"></td>
+    </tr>
+    <tr>
+        <th>2'800</th>
+        <td id="2800-9"></td>
+        <td id="2800-10"></td>
+        <td id="2800-11"></td>
+        <td id="2800-12"></td>
+        <td id="2800-13"></td>
+        <td id="2800-14"></td>
+        <td id="2800-15"></td>
+        <td id="2800-16"></td>
+        <td id="2800-17"></td>
+        <td id="2800-18"></td>
+        <td id="2800-19"></td>
+        <td id="2800-20"></td>
+    </tr>
+    <tr>
+        <th>2'600</th>
+        <td id="2600-9"></td>
+        <td id="2600-10"></td>
+        <td id="2600-11"></td>
+        <td id="2600-12"></td>
+        <td id="2600-13"></td>
+        <td id="2600-14"></td>
+        <td id="2600-15"></td>
+        <td id="2600-16"></td>
+        <td id="2600-17"></td>
+        <td id="2600-18"></td>
+        <td id="2600-19"></td>
+        <td id="2600-20"></td>
+    </tr>
+    <tr>
+        <th>2'400</th>
+        <td id="2400-9"></td>
+        <td id="2400-10"></td>
+        <td id="2400-11"></td>
+        <td id="2400-12"></td>
+        <td id="2400-13"></td>
+        <td id="2400-14"></td>
+        <td id="2400-15"></td>
+        <td id="2400-16"></td>
+        <td id="2400-17"></td>
+        <td id="2400-18"></td>
+        <td id="2400-19"></td>
+        <td id="2400-20"></td>
+    </tr>
+    <tr>
+        <th>2'200</th>
+        <td id="2200-9"></td>
+        <td id="2200-10"></td>
+        <td id="2200-11"></td>
+        <td id="2200-12"></td>
+        <td id="2200-13"></td>
+        <td id="2200-14"></td>
+        <td id="2200-15"></td>
+        <td id="2200-16"></td>
+        <td id="2200-17"></td>
+        <td id="2200-18"></td>
+        <td id="2200-19"></td>
+        <td id="2200-20"></td>
+    </tr>
+    <tr>
+        <th>2'000</th>
+        <td id="2000-9"></td>
+        <td id="2000-10"></td>
+        <td id="2000-11"></td>
+        <td id="2000-12"></td>
+        <td id="2000-13"></td>
+        <td id="2000-14"></td>
+        <td id="2000-15"></td>
+        <td id="2000-16"></td>
+        <td id="2000-17"></td>
+        <td id="2000-18"></td>
+        <td id="2000-19"></td>
+        <td id="2000-20"></td>
+    </tr>
+    <tr>
+        <th>1'800</th>
+        <td id="1800-9"></td>
+        <td id="1800-10"></td>
+        <td id="1800-11"></td>
+        <td id="1800-12"></td>
+        <td id="1800-13"></td>
+        <td id="1800-14"></td>
+        <td id="1800-15"></td>
+        <td id="1800-16"></td>
+        <td id="1800-17"></td>
+        <td id="1800-18"></td>
+        <td id="1800-19"></td>
+        <td id="1800-20"></td>
+    </tr>
+    <tr>
+        <th>1'600</th>
+        <td id="1600-9"></td>
+        <td id="1600-10"></td>
+        <td id="1600-11"></td>
+        <td id="1600-12"></td>
+        <td id="1600-13"></td>
+        <td id="1600-14"></td>
+        <td id="1600-15"></td>
+        <td id="1600-16"></td>
+        <td id="1600-17"></td>
+        <td id="1600-18"></td>
+        <td id="1600-19"></td>
+        <td id="1600-20"></td>
+    </tr>
+    <tr>
+        <th>1'400</th>
+        <td id="1400-9"></td>
+        <td id="1400-10"></td>
+        <td id="1400-11"></td>
+        <td id="1400-12"></td>
+        <td id="1400-13"></td>
+        <td id="1400-14"></td>
+        <td id="1400-15"></td>
+        <td id="1400-16"></td>
+        <td id="1400-17"></td>
+        <td id="1400-18"></td>
+        <td id="1400-19"></td>
+        <td id="1400-20"></td>
+    </tr>
+    <tr>
+        <th>1'200</th>
+        <td id="1200-9"></td>
+        <td id="1200-10"></td>
+        <td id="1200-11"></td>
+        <td id="1200-12"></td>
+        <td id="1200-13"></td>
+        <td id="1200-14"></td>
+        <td id="1200-15"></td>
+        <td id="1200-16"></td>
+        <td id="1200-17"></td>
+        <td id="1200-18"></td>
+        <td id="1200-19"></td>
+        <td id="1200-20"></td>
+    </tr>
+    <tr>
+        <th>1'000</th>
+        <td id="1000-9"></td>
+        <td id="1000-10"></td>
+        <td id="1000-11"></td>
+        <td id="1000-12"></td>
+        <td id="1000-13"></td>
+        <td id="1000-14"></td>
+        <td id="1000-15"></td>
+        <td id="1000-16"></td>
+        <td id="1000-17"></td>
+        <td id="1000-18"></td>
+        <td id="1000-19"></td>
+        <td id="1000-20"></td>
+    </tr>
+    <tr>
+        <th>800</th>
+        <td id="800-9"></td>
+        <td id="800-10"></td>
+        <td id="800-11"></td>
+        <td id="800-12"></td>
+        <td id="800-13"></td>
+        <td id="800-14"></td>
+        <td id="800-15"></td>
+        <td id="800-16"></td>
+        <td id="800-17"></td>
+        <td id="800-18"></td>
+        <td id="800-19"></td>
+        <td id="800-20"></td>
+    </tr>
+    <tr>
+        <th>H/Lt</th>
+        <th> 09h </th>
+        <th> 10h </th>
+        <th> 11h </th>
+        <th> 12h </th>
+        <th> 13h </th>
+        <th> 14h </th>
+        <th> 15h </th>
+        <th> 16h </th>
+        <th> 17h </th>
+        <th> 18h </th>
+        <th> 19h </th>
+        <th> 20h </th>
+    </tr>
+</table>

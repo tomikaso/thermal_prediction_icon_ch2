@@ -49,7 +49,7 @@ def add_thermal(data_dict, height, thermals, clouds, wind, wind_deg):
 model_datas = {}
 
 # preparing the JSON
-def add_entry(data_dict, day, location, hour, sun, cloudcover, lift, base, wind, wind_deg, pfd, freezing_level, model_datas):
+def add_entry(data_dict, day, location, hour, sun, cloudcover, lift, base, wind, wind_deg, pfd, freezing_level, soar, model_datas):
     # ensure integers
     day = int(day)
     location = int(location)
@@ -65,6 +65,7 @@ def add_entry(data_dict, day, location, hour, sun, cloudcover, lift, base, wind,
         "wind_deg": wind_deg,
         "potential": int(pfd),
         "freezing": freezing_level,
+        "soar": soar,
         "model_data": model_datas,
     }
 
@@ -82,7 +83,7 @@ while fc_day < 5:
     while loc < locations.max_locations:
     
         print(f"Day {fc_day}: Location {loc}: {locations.name_start[loc]}")
-        total_distance = 0
+        total_distance, soar_pot = 0, 0
         wind_max, foehn, bise, bise_start, light_bise_start = 0, 0, 0, 0, 0
         high_altitude_wind_max, high_altitude_wind_dir = 0, 0
         extra_text = ""
@@ -191,6 +192,21 @@ while fc_day < 5:
                 delta_t_fac = 1
             freezing_level = int(delta_t_fac * altitude[loc, lv, l_time] + (1- delta_t_fac) * altitude[loc, lv + 1, l_time])
 
+            # soaring - only for alp Scheidegg
+            soaring_current = 0
+            if loc == 0:
+                if (210 < wind_dir_start <= 300) and foehn < 4.5 and (15 < wind_start <= 35) and \
+                        wind_top < 50 \
+                        and (percipitation[loc, l_time] + percipitation[loc, l_time + 1] < 0.2):
+                    if soar_pot == 0: # Groundhandling
+                        soar_pot, soaring_current = 1, 1
+                    if wind_start > 20: # Soaring green
+                        soaring_current = 2
+                        if soar_pot < 2:
+                            soar_pot = 2
+                    if wind_start > 25: # Soaring orange
+                        soaring_current, soar_pot = 3, 3
+
                 # write to the JSON
             add_entry(thermal_data, fc_day, loc, l_time % 24, sun, cc,     
                 lift=str(content_lift),
@@ -199,10 +215,10 @@ while fc_day < 5:
                 wind_deg=round(wind_dir_start),
                 pfd = distance,
                 freezing_level=freezing_level,
+                soar = soaring_current,
                 model_datas=model_result,
             )
             l_time += 1
-
         # creation of comments
         if bise > 1:
             extra_text = "Bisentendenz"
@@ -242,7 +258,9 @@ while fc_day < 5:
         # add location summaries
         location_totals = {
             "potential": total_distance,
-            "comment": f"Pot. Distanz: {total_distance}km {bindung}{extra_text}<br>{comment_text}",
+            "comment": extra_text,
+            "comment2": comment_text,
+            "soar_pot": soar_pot,
             "modelrun": model_run,
         }
         thermal_data.setdefault(fc_day, {}).setdefault(loc, {})[24] = location_totals # position 24 in JSON

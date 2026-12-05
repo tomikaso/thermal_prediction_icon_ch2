@@ -77,15 +77,6 @@ while lt_time < 120:
         level = 80
         print(f"Location {loc}: {locations.name_start[loc]}")
         SVG = f'<svg width="{width}" height="{height}" style="background-color:arcticblue" xmlns="http://www.w3.org/2000/svg">'
-        # initialize the bottem values
-        t0 = temperature[loc, level, lt_time]
-        h0 = altitude[loc, level, lt_time]
-        hmax = altitude[loc, 38, lt_time]
-        d0 = dewpoint[loc, level, lt_time]
-        h00 = altitude[loc, 80, lt_time]
-        hd = hmax - h00
-
-        SVG = f'<svg width="{width}" height="{height}" style="background-color:arcticblue" xmlns="http://www.w3.org/2000/svg">'
         SVG += f'<text x="{16}" y="{20}" fill="grey" font-family="sans-serif" font-size="14">{locations.name_start[loc]}, day {lt_time // 24} at {lt_time % 24}:00hr, {model_run}</text>'
         # initialize the bottem values
         t0 = temperature[loc, level, lt_time]
