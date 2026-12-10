@@ -17,6 +17,14 @@
         .button1:hover {
             box-shadow: 0 6px 8px 0 rgba(0,0,0,0.24), 0 10px 25px 0 rgba(0,0,0,0.19);
         }
+    .emagram_svg {
+            border: 2px solid #4f5a80; border-radius: 4px; 
+    }
+    .emagram_svg:hover {
+            box-shadow: 0 6px 8px 0 rgba(0,0,0,0.08), 0 10px 25px 0 rgba(0,0,0,0.08);
+            border: 2px solid deepskyblue; border-radius: 4px;   
+            transition: .4s;
+    }
     .active_button {
        width: 18%;
         background-color: transparent;
@@ -60,6 +68,16 @@ input:checked + .slider:before {
   color: darkslategray;
   padding: 0px 0px 0px 0px;
 }
+@media (max-width: 700px) {
+    .wind_font {
+        font-size: 10px;
+        color: dimgrey;
+        padding: 0px 0px 0px 0px;
+    }
+}
+
+
+    
 </style>
 <h1>Thermikprognose Alp Scheidegg</h1>
 <script>
@@ -156,9 +174,9 @@ function day_button(day,comment){
     col_str = col((forecast[day][0][24]?.potential ??0 )/25);
     d_button = `<svg xmlns="http://www.w3.org/2000/svg" width="110" height="80" viewBox="0 0 110 80">
     <rect width="110" height="80" x="0" y="0" style="fill:${col_str}"/>
-    <text x="10" y="16" fill="midnightblue" font-size="8">${day_str}</text>
-    <text x="20" y="46" fill="midnightblue" font-size="26">${pfd}</text>
-    <text x="10" y="70" fill="midnightblue" font-size="8">${comment}</text>
+    <text x="10" y="16" fill="midnightblue" font-size="10">${day_str}</text>
+    <text x="20" y="46" fill="midnightblue" font-size="32">${pfd}</text>
+    <text x="10" y="70" fill="midnightblue" font-size="10">${comment}</text>
     ${soar_p}
     </svg>`;
     return d_button;};
@@ -183,7 +201,7 @@ if ((wind_angle >= 140 && wind_angle <= 320) || wind_speed >= 20){
   document.getElementById("lift" + t).style.backgroundColor = "";
   if (Number.isInteger(forecast[day][l][t].lift) || forecast[day][l][t].lift > 0){
   document.getElementById("lift" + t).innerHTML = forecast[day][l][t].lift;
-  document.getElementById("lift" + t).style.backgroundColor = liftcol(forecast[day][l][t].lift ?? 0);
+  document.getElementById("lift" + t).style.backgroundColor = col(forecast[day][l][t].lift ?? 0);
   } else if (forecast[day][l][t].lift == "Wind") 
     {document.getElementById("lift" + t).innerHTML = "<img src='/images/thomaskamps/svg/wind.svg'>"; }
     else if (forecast[day][l][t].base.slice(-3) == "hPa") 
@@ -237,7 +255,7 @@ function display_thermal(){l= loca;
             }else{
               if(forecast[day][l][t].model_data[h]?.th ?? 0 > 0){
 						document.getElementById(h + "-" + t).innerHTML = forecast[day][l][t].model_data[h]?.th ?? "";
-						document.getElementById(h + "-" + t).style.backgroundColor = liftcol(forecast[day][l][t].model_data[h]?.th ?? 0);
+						document.getElementById(h + "-" + t).style.backgroundColor = col(forecast[day][l][t].model_data[h]?.th ?? 0);
                 }
 							}
             }

@@ -3,6 +3,7 @@ import locations
 import json
 import thermal_model_ch2
 import datetime as dt
+import math
 
 fc_day = 0
 start_time = dt.datetime.now()
@@ -76,6 +77,47 @@ def add_entry(data_dict, day, location, hour, sun, cloudcover, lift, base, wind,
 thermal_data = {}
 location_totals = {}
 
+# generate the pressure-difference Locarno (position 1) to Scheidegg (position 0)
+pos = 0
+north_south_diff = []
+while pos < 5 * 24:
+    north_south_diff.append(pressure[1, pos] - pressure[0, pos])
+    pos = pos + 1
+
+###########################################
+# detect cold-fronts in the pressure-diff
+###########################################
+wds = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Heute']
+t = 1
+cold_fronts = []
+max_p = 0
+min_p = 0
+front_begin = 0
+front_end = 0
+front_event = ""
+while t < 24 * 5 - 5:
+    if north_south_diff[t] > max(north_south_diff[t + 1: t + 5]) and north_south_diff[t] > -3:  # local max detected
+        max_p = north_south_diff[t]
+        min_p = north_south_diff[t]
+        front_begin = t
+        q = 1
+        while q <= 16:
+            if north_south_diff[t + q] < min_p:
+                min_p = north_south_diff[t + q]
+                front_end = min(t + q, 24 * 5)
+            q = q + 1
+        if max_p - min_p > 5:
+            front_event = "Front"
+            front_color = (255, 165, 0)  # orange
+            t = front_end
+            if max_p - min_p > 9:
+                front_event = "markante\nKaltfront"
+                front_color = (255, 0, 0)  # red
+            cold_fronts.append({"event": front_event, "front_begin": front_begin, "front_end": front_end,
+                                "front_color": front_color})
+    t = t + 1
+print('coldfronts: ', cold_fronts)
+
 loc = 0
 level = 80
 
@@ -88,9 +130,8 @@ while fc_day < 5:
         high_altitude_wind_max, high_altitude_wind_dir = 0, 0
         extra_text = ""
         l_time = 9 + fc_day * 24
+        strong_wind = 0
         while l_time <= 20 + fc_day * 24:
-
-            strong_wind = 0
             freezing_level = 400
             # here we start. We are in which level?
             level = 38
@@ -111,7 +152,7 @@ while fc_day < 5:
             cc = f'{ccl}-{ccm}-{cch}'
 
             # calculate pressure difference: Locarno TI - Wald ZH
-            north_south_diff = pressure[1, l_time] - pressure[0, l_time]
+            north_south_diff2 = pressure[1, l_time] - pressure[0, l_time]
 
             # here comes the call of the thermal model
             model_result, best_lift, base = thermal_model_ch2.calculate_thermals(loc, l_time, l_time % 24)
@@ -122,7 +163,6 @@ while fc_day < 5:
                             * pow(max((base - locations.flight_range_low[loc]), 0), 0.5) / 28.2)
             elif best_lift > 0.5:
                 distance = distance + 1
-            total_distance += distance
 
             # lift
             if wind_start <= locations.wind_limit_start[loc] and wind_top <= locations.wind_limit_top[loc]:
@@ -131,8 +171,8 @@ while fc_day < 5:
             else:
                 lift, distance = 0, 0
                 content_lift = "Wind"
-            if locations.south_foehn_tolerance[loc] < north_south_diff or \
-                    north_south_diff < locations.north_wind_tolerance[loc]:
+            if locations.south_foehn_tolerance[loc] < north_south_diff2 or \
+                    north_south_diff2 < locations.north_wind_tolerance[loc]:
                 lift, distance = 0, 0
                 content_lift = str(lift)
             
@@ -159,13 +199,13 @@ while fc_day < 5:
                 major_wind_dir = wind_dir_start
             # base
             base_height = int(round((base / 50)) * 50)
-            if locations.south_foehn_tolerance[loc] < north_south_diff or \
-                    north_south_diff < locations.north_wind_tolerance[loc]:
-                if north_south_diff > 0:
-                    foehn = max(foehn, north_south_diff)
+            if locations.south_foehn_tolerance[loc] < north_south_diff2 or \
+                    north_south_diff2 < locations.north_wind_tolerance[loc]:
+                if north_south_diff2 > 0:
+                    foehn = max(foehn, north_south_diff2)
                 else:
-                    foehn = min(foehn, north_south_diff)
-                content_base = str(int(north_south_diff + 0.5)) + "hPa"
+                    foehn = min(foehn, north_south_diff2)
+                content_base = str(int(north_south_diff2 + 0.5)) + "hPa"
                 lift, distance = 0, 0
             elif percipitation[loc, l_time] > 0.1 and temp_start >= 1:
                 content_base = 'Regen'
@@ -176,9 +216,11 @@ while fc_day < 5:
                     content_base = str(base_height)
                 else:
                     content_base = "-"
-
+                    
+            # increase total_distance
+            total_distance += distance
             # high altitude wind
-            if wind_high > high_altitude_wind_max and 10 < l_time <= 16:
+            if wind_high > high_altitude_wind_max and 10 < l_time % 24 <= 16:
                 high_altitude_wind_max = wind_high
                 high_altitude_wind_dir = wind_dir_high
 
@@ -248,7 +290,7 @@ while fc_day < 5:
         # create comment-text, line 3
         comment_text = ''
         if strong_wind < 51:  # altitude wind comment in case the wind is below "kräftig"
-            wd = wind_dir_str(wind_dir_high)
+            wd = wind_dir_str(high_altitude_wind_dir)
             if high_altitude_wind_max > 25:
                 comment_text = 'mässiger ' + wd + '-Höhenwind: ' + str(round(high_altitude_wind_max / 5) * 5) + 'km/h.'
             if high_altitude_wind_max > 40:
@@ -270,5 +312,65 @@ while fc_day < 5:
 # save the .json :-)
 with open(f"{file_location}thermal_forecast.json", "w", encoding="utf-8") as f:
     json.dump(thermal_data, f, indent=4, ensure_ascii=False)
-
 print("JSON sucessfully exported!")
+
+################################
+# create pressure_diff-diagram
+################################
+w, h, border  = 1140, 680, 60
+padding = 8
+now = dt.datetime.now()
+d = 0
+SVG = f'<svg width="{w}" height="{h}" style="background-color:arcticblue" xmlns="http://www.w3.org/2000/svg">'
+SVG += f'<rect width="{w}" height="{w}" x="{0}" y="{0}" fill="azure" stroke="darkred" />'
+weekday = int(now.strftime("%w"))
+wday = 7
+while d < 5:  # create days and lines
+    x0, y0, x1, y1 = border + d * 204, border, border + (d + 1) * 204, h - border
+    fill=(215, 244 - 20 * (d % 2), 255 - 20 * (d % 2))
+    SVG += f'<rect width="{x1-x0}" height="{y1-y0}" x="{x0}" y="{y0}" fill="rgb{fill}" stroke="darkred" />'
+    
+    x, y , text = border + d * 204 + padding, h - border / 2, wds[wday]
+    SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="14">{text}</text>'
+    
+    d = d + 1
+    wday = (weekday + d) % 7
+
+cf = 0  # highlight cold front
+while cf < len(cold_fronts):
+    f_col = cold_fronts[cf].get("front_color")
+    x0, y0, x1, y1 = border + 8.5 * cold_fronts[cf].get("front_begin"), border, border + 8.5 * min(cold_fronts[cf].get("front_end"), 5 * 24), h - border
+    fill=f_col
+    SVG += f'<rect width="{x1-x0}" height="{y1-y0}" x="{x0}" y="{y0}" fill="rgb{fill}" stroke="darkred" />'
+
+    if math.floor(cold_fronts[cf].get("front_begin") / 24) != \
+            math.floor(min(cold_fronts[cf].get("front_end"), 5 * 24) / 24):  # split the box at the daybreak
+        x0, y0, x1, y1 = border + 8.5 * math.floor(min(cold_fronts[cf].get("front_end"), 5 * 24) / 24) * 24, border, border + 8.5 * min(cold_fronts[cf].get("front_end"), 5 * 24), h - border
+
+        fill=(f_col[0] - 20, f_col[1], f_col[2])
+
+        SVG += f'<rect width="{x1-x0}" height="{y1-y0}" x="{x0}" y="{y0}" fill="rgb{fill}" stroke="darkred" />'
+    x, y , text = border + 8.5 * cold_fronts[cf].get("front_begin") + padding,border + 20, cold_fronts[cf].get("event")
+    SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="14">{text}</text>'
+    
+    cf = cf + 1
+
+s = - 12
+while s <= 12:  # y-lines
+    x0, y0, x1, y1 = border, (h / 2) - 20 * s, w - border, (h / 2) - 20 * s
+    SVG += f'<line x1="{x0:.2f}" y1="{y0:.2f}" x2="{x1:.2f}" y2="{y1:.2f}" stroke="red" stroke-width="2"/>'
+    x, y, text = border - 30, (h / 2) - 20 * s, str(s)
+    SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="14">{text}</text>'
+    s = s + 2
+i = 1
+while i < 5 * 24 - 1:  # create pressure difference
+    x0, y0, x1, y1 = border + i * 8.5, h / 2 - 20 * min(max(north_south_diff[i], -14), 14), border + i * 8.5 + 8.5, h / 2 - 20 * min(max(north_south_diff[i + 1], -14), 14)
+    SVG += f'<line x1="{x0:.2f}" y1="{y0:.2f}" x2="{x1:.2f}" y2="{y1:.2f}" stroke="blue" stroke-width="3"/>'
+    i = i + 1
+text = "Druckdifferenz Locarno - Wald ZH. ICON. Updated: " + now.strftime("%d/%m/%Y %H:%M") + " CET. Positiv: Südföhn. Negativ: Nordwind"
+SVG += f'<text x="10" y="35" fill="grey" font-family="sans-serif" font-size="14">{text}</text>'
+SVG += '</svg>'
+SVG_file = open(f"{file_location}pressure_diff.svg", "w")
+SVG_file.write(SVG)
+SVG_file.close()
+print ("Pressure diagram generated", now.isoformat())

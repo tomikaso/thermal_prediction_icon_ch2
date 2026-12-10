@@ -10,6 +10,8 @@ do
     sleep 8
 done
 echo "all data fetched"
+python3 /home/meteoman/icon_ch2/fetch_pressure.py
+echo "also pressure data fetched"
 python3 /home/meteoman/icon_ch2/draw_emagrams.py
 echo "emagrams plotted"
 sleep 8

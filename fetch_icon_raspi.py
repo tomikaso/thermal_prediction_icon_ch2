@@ -29,13 +29,12 @@ sytem_path = '/home/meteoman/icon_ch2/'
 #sytem_path = ''  # activate for WSL
 
 with open(f"{sytem_path}load_status.json", "r") as file:
-    loaded_data = json.load(file)
-print(f"Last Leadtime: {loaded_data["leadtime"]}")
-leadtime_original = loaded_data["leadtime"]
+    load_data = json.load(file)
+print(f"Last Leadtime: {load_data["leadtime"]}")
+leadtime_original = load_data["leadtime"]
 
 # basic parameters
 path = sytem_path + "data/"
-load_hour = 0
 leadtime = 0
 number_of_locations = locations.max_locations
 new_day_flag = False
@@ -43,16 +42,15 @@ local_tz = ZoneInfo("Europe/Zurich")
 start_time = dt.datetime.now(local_tz)
 start_date = start_time.strftime("%Y%m%d")
 utc_offset = int(start_time.utcoffset().total_seconds() / 3600)
-start_hour = ((start_time.hour - 3 ) // 6) * 6 
+load_hour = ((start_time.hour - 3 ) // 6) * 6 
 print(f'Starting load at: {start_time}')
 z_time = "latest"
 # z_time = "2026-11-18T06:00:00Z"
-# start_hour = 0
 
-if (leadtime_original + loaded_data["model_run"] + utc_offset) % 24 >= 20: # jump to the next day
+if load_data["model_run"] != "completed": # jump to the next day
     leadtime_original = leadtime_original + 12 # jumps from 20:00 to 09:00 next day
 
-if (leadtime_original + loaded_data["model_run"] + utc_offset) > 116 and start_hour == 12 and loaded_data["model_run"] < 12: # jump to the z12-load
+if  load_data["model_run"] == "completed" and load_hour == 12 and load_data["model_run"] < 12: # jump to the z12-load
     leadtime_original = 12 + 9 + utc_offset # jumps from 20:00 to 09:00 next day
 
 # is there already data for this date?
@@ -82,11 +80,11 @@ else:
     new_day_flag = True
 
     # calculating the leadtimes
-    if start_hour < 12: # we begin with the current day for z00 and z06
-        leadtime = 9 - utc_offset - start_hour
+    if load_hour < 12: # we begin with the current day for z00 and z06
+        leadtime = 9 - utc_offset - load_hour
     else:
-        leadtime = 9 - utc_offset - start_hour + 24
-    print(f'Start hour: z{start_hour}, leadtime: {leadtime}')
+        leadtime = 9 - utc_offset - load_hour + 24
+    print(f'Start hour: z{load_hour}, leadtime: {leadtime}')
     leadtime_original = leadtime
 
 # everything, what has to be done once ;-)
@@ -364,10 +362,15 @@ np.save(f"{path}percipitation_icon_ch2_{start_date}.npy", percipitation)
 np.save(f"{path}radiation_icon_ch2_{start_date}.npy", radiation)
 np.save(f"{path}pressure_icon_ch2_{start_date}.npy", pressure)
 
+status = "ongoing"
+if leadtime + load_hour + utc_offset > 116:
+    status = "completed"
+
 load_status = {
     "status": "ok",
     "leadtime": leadtime,
     "model_run": load_hour,
+    "load_status": status,
     "last_change": start_time.isoformat()
 }
 # write the dictionary to a file

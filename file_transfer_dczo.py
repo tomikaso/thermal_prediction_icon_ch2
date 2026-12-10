@@ -9,7 +9,9 @@ file_location = system_path + 'emagrams/'
 session = ftplib.FTP('ftp.dczo.ch', constants.ftp_user, constants.ftp_pw)
 file = open(f'{file_location}thermal_forecast.json', 'rb')  # the main file to send
 session.storbinary(f'STOR icon_ch2/thermal_forecast.json', file)  # send the file
-print ('JSON sent :-)')
+file = open(f'{file_location}pressure_diff.svg', 'rb')  # the main file to send
+session.storbinary(f'STOR icon_ch2/pressure_diff.svg', file)  # send the file
+print ('JSON and Pressure-SVG sent :-)')
 lt_time = 9
 loc = 0
 while lt_time <= 20:
