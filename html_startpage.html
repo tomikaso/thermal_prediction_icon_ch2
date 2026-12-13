@@ -107,7 +107,7 @@ function col(lift){
                 let fac = (15625 - (l - 125)**2) / 260;
                 return `rgba(${r}, ${r + fac}, ${r - fac}, 1)`
                 }
-function new_day(){day ++; if(day > 4){day=0;} clear_table(); change_color(day);}
+function new_day(){day ++; if(day > 4){day=0;} clear_table(); change_color(day); load_table(0, day);}
 function clear_table(){ for (let t = 9; t<=20; t++){ for (let h = 800; h<=3000; h=h+200){
       document.getElementById(h + "-" + t).innerHTML = ""; document.getElementById(h + "-" + t).style.backgroundColor = "white"}}}
 
@@ -201,22 +201,22 @@ if ((wind_angle >= 140 && wind_angle <= 320) || wind_speed >= 20){
   document.getElementById("lift" + t).style.backgroundColor = "";
   if (Number.isInteger(forecast[day][l][t].lift) || forecast[day][l][t].lift > 0){
   document.getElementById("lift" + t).innerHTML = forecast[day][l][t].lift;
-  document.getElementById("lift" + t).style.backgroundColor = col(forecast[day][l][t].lift ?? 0);
+  document.getElementById("lift" + t).style.backgroundColor = col(forecast[day][l][t].lift ?? 0 / 25);
   } else if (forecast[day][l][t].lift == "Wind") 
     {document.getElementById("lift" + t).innerHTML = "<img src='/images/thomaskamps/svg/wind.svg'>"; }
     else if (forecast[day][l][t].base.slice(-3) == "hPa") 
     {document.getElementById("lift" + t).innerHTML = "<img src='/images/thomaskamps/svg/foehn.svg'>"; }
-    else if (forecast[day][l][t].soar == 1) 
-    {document.getElementById("lift" + t).innerHTML = soar1; }   
-    else if (forecast[day][l][t].soar == 2) 
-    {document.getElementById("lift" + t).innerHTML = soar2; } 
-    else if (forecast[day][l][t].soar == 3) 
-    {document.getElementById("lift" + t).innerHTML = soar3; } 
+    if (forecast[day][l][t].soar == 1) 
+    {document.getElementById("lift" + t).innerHTML += "<br>" + soar1; }   
+    if (forecast[day][l][t].soar == 2) 
+    {document.getElementById("lift" + t).innerHTML += "<br>" + soar2; } 
+    if (forecast[day][l][t].soar == 3) 
+    {document.getElementById("lift" + t).innerHTML += "<br>" + soar3; } 
   }
   th_comment = "Potentielle Distanz: " + forecast[day][l][24]?.potential ??0;
   th_comment += "km, " + forecast[day][l][24].comment + " " +  forecast[day][l][24].comment2;
   document.getElementById("thermal_comment").innerHTML = th_comment;
-  document.getElementById("thermal_comment").style.backgroundColor = col(forecast[day][l][24]?.potential ??0 );
+  document.getElementById("thermal_comment").style.backgroundColor = col((forecast[day][l][24]?.potential ??0 )/ 25 );
   local_time = 14; show_ema(14);
   if (thermal_wind_sw === "thermal"){display_thermal();} else {display_wind();}
 }

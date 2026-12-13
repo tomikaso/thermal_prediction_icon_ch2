@@ -95,13 +95,13 @@ min_p = 0
 front_begin = 0
 front_end = 0
 front_event = ""
-while t < 24 * 5 - 5:
+while t < 24 * 5 - 12:
     if north_south_diff[t] > max(north_south_diff[t + 1: t + 5]) and north_south_diff[t] > -3:  # local max detected
         max_p = north_south_diff[t]
         min_p = north_south_diff[t]
         front_begin = t
         q = 1
-        while q <= 16:
+        while q <= 16 and t + q < 24 * 5:
             if north_south_diff[t + q] < min_p:
                 min_p = north_south_diff[t + q]
                 front_end = min(t + q, 24 * 5)
@@ -140,9 +140,9 @@ while fc_day < 5:
             temp_start = temperature[loc, level, l_time]
             wind_start = int(wind_speed[loc, level, l_time])
             wind_dir_start = wind_direction[loc, level, l_time]
-            wind_top = int(wind_speed[loc, level-5, l_time])
-            wind_high = int(wind_speed[loc, level-10, l_time])
-            wind_dir_high = wind_direction[loc-10, level, l_time]
+            wind_top = int(wind_speed[loc, level-7, l_time])
+            wind_high = int(wind_speed[loc, level-14, l_time])
+            wind_dir_high = wind_direction[loc-14, level, l_time]
 
             # calculate the cloudcover
             sun = round(radiation[loc,l_time]/800 * 100) # radiation in % of possible maximum
@@ -322,7 +322,7 @@ padding = 8
 now = dt.datetime.now()
 d = 0
 SVG = f'<svg width="{w}" height="{h}" style="background-color:arcticblue" xmlns="http://www.w3.org/2000/svg">'
-SVG += f'<rect width="{w}" height="{w}" x="{0}" y="{0}" fill="azure" stroke="darkred" />'
+SVG += f'<rect width="{w}" height="{h}" x="{0}" y="{0}" fill="azure" stroke="darkred" />'
 weekday = int(now.strftime("%w"))
 wday = 7
 while d < 5:  # create days and lines
@@ -331,7 +331,7 @@ while d < 5:  # create days and lines
     SVG += f'<rect width="{x1-x0}" height="{y1-y0}" x="{x0}" y="{y0}" fill="rgb{fill}" stroke="darkred" />'
     
     x, y , text = border + d * 204 + padding, h - border / 2, wds[wday]
-    SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="14">{text}</text>'
+    SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="16">{text}</text>'
     
     d = d + 1
     wday = (weekday + d) % 7
@@ -351,24 +351,27 @@ while cf < len(cold_fronts):
 
         SVG += f'<rect width="{x1-x0}" height="{y1-y0}" x="{x0}" y="{y0}" fill="rgb{fill}" stroke="darkred" />'
     x, y , text = border + 8.5 * cold_fronts[cf].get("front_begin") + padding,border + 20, cold_fronts[cf].get("event")
-    SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="14">{text}</text>'
+    SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="16">{text}</text>'
     
     cf = cf + 1
 
 s = - 12
 while s <= 12:  # y-lines
     x0, y0, x1, y1 = border, (h / 2) - 20 * s, w - border, (h / 2) - 20 * s
-    SVG += f'<line x1="{x0:.2f}" y1="{y0:.2f}" x2="{x1:.2f}" y2="{y1:.2f}" stroke="red" stroke-width="2"/>'
+    thickness = 1
+    if s == 0:
+        thickness = 3
+    SVG += f'<line x1="{x0:.2f}" y1="{y0:.2f}" x2="{x1:.2f}" y2="{y1:.2f}" stroke="red" stroke-width="{thickness}"/>'
     x, y, text = border - 30, (h / 2) - 20 * s, str(s)
-    SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="14">{text}</text>'
+    SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="16">{text}</text>'
     s = s + 2
 i = 1
 while i < 5 * 24 - 1:  # create pressure difference
     x0, y0, x1, y1 = border + i * 8.5, h / 2 - 20 * min(max(north_south_diff[i], -14), 14), border + i * 8.5 + 8.5, h / 2 - 20 * min(max(north_south_diff[i + 1], -14), 14)
     SVG += f'<line x1="{x0:.2f}" y1="{y0:.2f}" x2="{x1:.2f}" y2="{y1:.2f}" stroke="blue" stroke-width="3"/>'
     i = i + 1
-text = "Druckdifferenz Locarno - Wald ZH. ICON. Updated: " + now.strftime("%d/%m/%Y %H:%M") + " CET. Positiv: Südföhn. Negativ: Nordwind"
-SVG += f'<text x="10" y="35" fill="grey" font-family="sans-serif" font-size="14">{text}</text>'
+text = "Druckdifferenz Locarno - Wald ZH. ICON-CH2. Updated: " + now.strftime("%d/%m/%Y %H:%M") + " CET. Positiv: Südföhn. Negativ: Nordwind"
+SVG += f'<text x="10" y="35" fill="grey" font-family="sans-serif" font-size="16">{text}</text>'
 SVG += '</svg>'
 SVG_file = open(f"{file_location}pressure_diff.svg", "w")
 SVG_file.write(SVG)

@@ -38,8 +38,10 @@ sunset = {1: 17, 2: 18, 3: 19, 4: 20, 5: 21, 6: 22, 7: 21, 8: 20, 9: 19, 10: 18,
 fc_day = 0
 start_time = datetime.now()
 init = start_time.strftime("%Y%m%d")
-# init = "20261114"
-path = "data/"
+# init = "20261213"
+system_path = '/home/meteoman/icon_ch2/'
+# system_path = ''
+path = system_path + "data/"
 # Loading ICON Data
 temperature = np.load(f'{path}temperature_icon_ch2_{init}.npy')
 altitude = np.load(f'{path}altitude_icon_ch2_{init}.npy')
@@ -73,13 +75,12 @@ def calculate_thermals( loc, l_time, time_hr):
     parcel_density = [0] * 80
     air_density = [0] * 80
     parcel_updraft = [0] * 80
-    calculation_base = max(ground_level, start_height - 400)
+    calculation_base = max(ground_level, start_height - 400,  altitude[loc, 79, l_time] + 10)
     rad = radiation[loc, l_time]
     condensed = 0
     # more variables
     best_lift = 0.0
     base_top = 0
-    thermal_data = {}
     # astro parameters for alpine starting places.
     latitude = 47.255
     date = datetime.now()
@@ -116,6 +117,7 @@ def calculate_thermals( loc, l_time, time_hr):
     h0 = altitude[loc, level, l_time]
     i = 800
     cloud = ''
+    level42 = 42
     lift = 0.0
     updraft = 0.0
     model_datas = {}
@@ -205,7 +207,9 @@ def calculate_thermals( loc, l_time, time_hr):
         if i > start_height and updraft > 0.5 and condensed == 0:
             best_lift = round(float(max(updraft, best_lift)), 1)
             base_top = i
-    
+        # keep level42 in mind
+        if h0 <= 4200 <= h1: 
+            level42 = level
         # prepare for the next level
         t0 = t1
         h0 = h1
@@ -217,6 +221,6 @@ def calculate_thermals( loc, l_time, time_hr):
         cloud = 'cirrus' + moon + '0' + str(int (cloudcover[loc,l_time] / 100)) # cloud high
     else:
         cloud = 'stratus' + moon + '0' + str(int ((cloudcover[loc,l_time] % 100) / 10)) # cloud mid
-    add_thermal(model_datas, height=4200, lift= 0, clouds=cloud, wind= round(wind_speed[loc, level, l_time]), 
-                            wind_deg= round(wind_direction[loc, level, l_time]))  
+    add_thermal(model_datas, height=4200, lift= 0, clouds=cloud, wind= round(wind_speed[loc, level42, l_time]), 
+                            wind_deg= round(wind_direction[loc, level42, l_time]))  
     return model_datas, best_lift, base_top
