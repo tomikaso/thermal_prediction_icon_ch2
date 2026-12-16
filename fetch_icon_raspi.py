@@ -47,10 +47,13 @@ print(f'Starting load at: {start_time}')
 z_time = "latest"
 # z_time = "2026-11-18T06:00:00Z"
 
-if load_data["model_run"] != "completed": # jump to the next day
+if load_data["load_status"] != "completed": # jump to the next day
     leadtime_original = leadtime_original + 12 # jumps from 20:00 to 09:00 next day
 
-if  load_data["model_run"] == "completed" and load_hour == 12 and load_data["model_run"] < 12: # jump to the z12-load
+if  load_data["load_status"] == "completed" and load_hour == 6 and load_data["model_run"] < 6: # jump to the z6-load
+    leadtime_original = 3 + utc_offset # jumps to 09:00 this day
+
+if  load_data["load_status"] == "completed" and load_hour == 12 and load_data["model_run"] < 12: # jump to the z12-load
     leadtime_original = 12 + 9 + utc_offset # jumps from 20:00 to 09:00 next day
 
 # is there already data for this date?

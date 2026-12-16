@@ -5,7 +5,7 @@ import math
 import datetime as dt
 
 start_time = dt.datetime.now()
-# init = "20261114"
+# init = "20261215"
 init = start_time.strftime("%Y%m%d")
 lt_time = 9
 day = 0
@@ -65,7 +65,7 @@ def draw_wind_arrow(strength, direction, x, y):
 
 # SVG-Basics
 width = 450
-height = 600
+height = 500
 border = 50
 t_dist = 150
 ty = height - 2 * border
@@ -73,7 +73,7 @@ tx = width - 2 * border
 
 while lt_time < 120:
     print(f'Beginning with day {day}, {lt_time}, Location {loc}, local time {lt_time % 24}:00')
-    while loc < locations.max_locations and altitude[loc, 38, lt_time] > 0:
+    while loc < locations.max_locations and altitude[loc, 42, lt_time] > 0:
         level = 80
         print(f"Location {loc}: {locations.name_start[loc]}")
         SVG = f'<svg width="{width}" height="{height}" style="background-color:arcticblue" xmlns="http://www.w3.org/2000/svg">'
@@ -81,15 +81,15 @@ while lt_time < 120:
         # initialize the bottem values
         t0 = temperature[loc, level, lt_time]
         h0 = altitude[loc, level, lt_time]
-        hmax = altitude[loc, 38, lt_time]
+        hmax = altitude[loc, 42, lt_time]
         d0 = dewpoint[loc, level, lt_time]
         h00 = altitude[loc, 80, lt_time]
         hd = hmax - h00
-        # fix scale: for negative temperatures 1, then 0 for low positive and +1 if hot. Mean of 1500m and 3000m
-        offset = - int((temperature[loc, 50, lt_time] + temperature[loc, 66, lt_time]) / 20) +1 
+        # fix scale: for negative temperatures 1, then 0 for low positive and +1 if hot. Mean of 3500m and 1200m.
+        offset = - round((temperature[loc, 50, lt_time] + temperature[loc, 75, lt_time]) / 20 - 0.5)  
     
         # draw the backgroung prior to the lines
-        while level > 38:
+        while level > 42:
             level -= 1
             t1 = temperature[loc, level, lt_time]
             h1 = altitude[loc, level, lt_time]
@@ -113,7 +113,7 @@ while lt_time < 120:
         t0 = temperature[loc, level, lt_time]
         h0 = altitude[loc, level, lt_time]
         # draw the lines for temperature and dewpoint
-        while level > 38:
+        while level > 42:
             level -= 1
             t1 = temperature[loc, level, lt_time]
             d1 = dewpoint[loc, level, lt_time]
@@ -142,18 +142,19 @@ while lt_time < 120:
             h0 = h1
             d0 = d1
         i = 0
-        while i < 6:
+        while i < 5:
             x = 10
             y = border + (hmax - i * 1000) / hd * ty
             text = str(i * 1000)
-            SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="12">{text}</text>'
+            if y <= height - border:
+                SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="12">{text}</text>'
             if i < 4:
                 x0 = border + t_dist * i
                 y0 = height - border
                 x1 = width - border
                 y1 = border + t_dist * i + height - width
                 SVG += f'<line x1="{x0}" y1="{y0}" x2="{x1}" y2="{y1}" stroke="lightgrey" stroke-width="1"/>'  # lines from the bottom
-                if i > 0:
+                if i > 0 and i < 3:
                     x0 = border
                     y0 = height - border - t_dist * i
                     x1 = height - border - t_dist * i
@@ -163,8 +164,8 @@ while lt_time < 120:
                 y = height - border + 20
                 text = str((i - offset) * 10)
                 SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="12">{text}</text>'
-                if i < 3:
-                    x = border + 60 + t_dist * i
+                if i < 3 and i > 0:
+                    x = border + t_dist * i - 40
                     y = border - 12
                     text = str((i - offset - 3) * 10)
                     SVG += f'<text x="{x}" y="{y}" fill="grey" font-family="sans-serif" font-size="12">{text}</text>'
