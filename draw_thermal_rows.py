@@ -4,6 +4,7 @@ import json
 import thermal_model_ch2
 import datetime as dt
 import math
+from thermal_low import thermal_low
 
 fc_day = 0
 start_time = dt.datetime.now()
@@ -123,8 +124,6 @@ level = 80
 
 while fc_day < 5:    
     while loc < locations.max_locations:
-    
-        print(f"Day {fc_day}: Location {loc}: {locations.name_start[loc]}")
         total_distance, soar_pot = 0, 0
         wind_max, foehn, bise, bise_start, light_bise_start = 0, 0, 0, 0, 0
         high_altitude_wind_max, high_altitude_wind_dir = 0, 0
@@ -297,6 +296,12 @@ while fc_day < 5:
                 comment_text = 'kräftiger ' + wd + '-Höhenwind: ' + str(round(high_altitude_wind_max / 5) * 5) + 'km/h.'
             if high_altitude_wind_max > 60:
                 comment_text = 'starker ' + wd + '-Höhenwind: ' + str(round(high_altitude_wind_max / 5) * 5) + 'km/h.'
+        cfr = 0  # highlight cold front
+        while cfr < len(cold_fronts):
+            if fc_day * 24 + 5 < cold_fronts[cfr].get("front_begin") < fc_day * 24 + 16:
+                comment_text = 'Vorsicht: Front!'
+                print ("Front commented: ", fc_day)
+            cfr = cfr + 1
         # add location summaries
         location_totals = {
             "potential": total_distance,
@@ -377,3 +382,13 @@ SVG_file = open(f"{file_location}pressure_diff.svg", "w")
 SVG_file.write(SVG)
 SVG_file.close()
 print ("Pressure diagram generated", now.isoformat())
+
+################################
+# create thermal-low-data
+################################
+low_data = thermal_low(temperature[:,79,:], temperature[:,60,:], altitude[:,79,:], altitude[:,60,:], radiation, locations.start_height)
+# write thermal-low-string
+final_string = low_data.html_string
+file = open(f"{file_location}thermal_low.txt", "w")
+file.write(final_string)
+print("Thermal low: ", final_string)
